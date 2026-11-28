@@ -80,21 +80,21 @@ struct CategoryPageView: View {
         .background(Theme.paper.ignoresSafeArea())
         .readWidth($width)
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                HouseMenu()
-                Button {
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        isSearching.toggle()
-                        if !isSearching { query = "" }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            PageBar(isWide: isWide) {
+                MenuTopBar(showsBack: true) {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            isSearching.toggle()
+                            if !isSearching { query = "" }
+                        }
+                    } label: {
+                        SearchIcon(isActive: isSearching)
                     }
-                } label: {
-                    SearchIcon(isActive: isSearching)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isSearching ? "Close search" : "Search this page")
                 }
-                .accessibilityLabel(isSearching ? "Close search" : "Search this page")
-                SettingsButton()
             }
         }
         .sheet(item: $selected) { item in

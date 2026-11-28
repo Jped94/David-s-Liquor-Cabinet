@@ -52,12 +52,10 @@ struct CoverView: View {
     // MARK: Top bar
 
     private var topBar: some View {
-        HStack {
-            HouseMenu()
-            Spacer()
+        MenuTopBar {
             NavigationLink(value: Route.search) { SearchIcon() }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Search")
-            SettingsButton()
         }
     }
 

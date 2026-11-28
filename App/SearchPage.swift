@@ -52,13 +52,9 @@ struct SearchPage: View {
         .background(Theme.paper.ignoresSafeArea())
         .readWidth($width)
         .navigationTitle("Search")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                HouseMenu()
-                SettingsButton()
-            }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            PageBar(isWide: isWide) { MenuTopBar(showsBack: true) }
         }
         .onAppear { fieldFocused = true }
         .sheet(item: $selected) { item in
