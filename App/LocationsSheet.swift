@@ -28,7 +28,7 @@ struct LocationsSheet: View {
                         .tint(Theme.accent)
                     }
                 } footer: {
-                    Text("Bottles are open when they're marked open in admin mode, or when their location's name says so (like “Open in Owl's perch”). Keep those locations on to see them under Tonight's Pours.")
+                    Text("Locations for open bottles in CellarTracker (like “Estancia Open”) are shown as part of their place, and their bottles count as open.")
                 }
 
                 Section {
@@ -48,11 +48,14 @@ struct LocationsSheet: View {
         }
     }
 
-    private func bottleCountText(_ location: String) -> String {
-        let key = HouseMapping.normalize(location)
-        let count = model.bottles
-            .filter { !$0.isPending && $0.location.map(HouseMapping.normalize) == key }
-            .reduce(0) { $0 + $1.quantity }
-        return count == 1 ? "1 bottle" : "\(count) bottles"
+    private func bottleCountText(_ place: String) -> String {
+        let key = HouseMapping.normalize(place)
+        let here = model.bottles.filter { bottle in
+            !bottle.isPending && model.mapping.placeName(for: bottle.location).map(HouseMapping.normalize) == key
+        }
+        let count = here.reduce(0) { $0 + $1.quantity }
+        let open = here.filter(RuleEnricher.isOpened).reduce(0) { $0 + $1.quantity }
+        let bottles = count == 1 ? "1 bottle" : "\(count) bottles"
+        return open == 0 ? bottles : "\(bottles) · \(open) open"
     }
 }

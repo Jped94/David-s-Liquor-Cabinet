@@ -167,13 +167,18 @@ final class CollectionModel {
         mapping.locations(for: house, in: bottles)
     }
 
-    func isLocationShown(_ location: String) -> Bool {
-        !hiddenLocations.contains(HouseMapping.normalize(location))
+    /// Whether a place is on the menu. A place covers every CellarTracker
+    /// location that shows as it (e.g. "Estancia" and "Estancia Open").
+    func isLocationShown(_ place: String) -> Bool {
+        !mapping.locations(showingAs: place, in: bottles)
+            .contains { hiddenLocations.contains(HouseMapping.normalize($0)) }
     }
 
-    func setLocation(_ location: String, shown: Bool) {
-        let key = HouseMapping.normalize(location)
-        if shown { hiddenLocations.remove(key) } else { hiddenLocations.insert(key) }
+    func setLocation(_ place: String, shown: Bool) {
+        for location in mapping.locations(showingAs: place, in: bottles) {
+            let key = HouseMapping.normalize(location)
+            if shown { hiddenLocations.remove(key) } else { hiddenLocations.insert(key) }
+        }
         UserDefaults.standard.set(Array(hiddenLocations).sorted(), forKey: Self.hiddenLocationsKey)
         rebuild()
     }

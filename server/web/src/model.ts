@@ -66,18 +66,35 @@ export function menuCategory(category: SpiritCategory): SpiritCategory {
 }
 
 // Same as CellarKit's HouseMapping.default.
-const HOUSES: Record<string, string> = {
-  estancia: "Estancia",
-  "estancia open": "Estancia",
-  "owl's perch": "Bedford",
-  "open in owl's perch": "Bedford",
-  cellar: "Bedford",
-  basement: "Bedford",
-  "194 opened": "Bedford",
-};
+const LOCATIONS: [string, string][] = [
+  ["Estancia", "Estancia"],
+  ["Estancia Open", "Estancia"],
+  ["Owl's Perch", "Bedford"],
+  ["Open in Owl's perch", "Bedford"],
+  ["Cellar", "Bedford"],
+  ["Basement", "Bedford"],
+  ["194 Opened", "Bedford"],
+];
+const HOUSES = new Map(LOCATIONS.map(([location, house]) => [location.toLowerCase(), house]));
+const NAMES = new Map(LOCATIONS.map(([location]) => [location.toLowerCase(), location]));
 
 export function houseFor(location: string | undefined): string | undefined {
-  return location ? HOUSES[location.trim().toLowerCase()] : undefined;
+  return location ? HOUSES.get(location.trim().toLowerCase()) : undefined;
+}
+
+/**
+ * The place a location stands for: "Estancia Open" → "Estancia", "Open in
+ * Owl's perch" → "Owl's Perch" (those bottles count as open). Only folds into
+ * a known location, so "194 Opened" stays as it is. Same as CellarKit.
+ */
+export function placeName(location: string | undefined): string | undefined {
+  const trimmed = location?.trim();
+  if (!trimmed) return undefined;
+  const key = trimmed.toLowerCase();
+  const words = key.split(" ").filter((w) => w && w !== "open" && w !== "opened");
+  if (words[0] === "in" || words[0] === "at") words.shift();
+  const base = words.join(" ");
+  return base !== key && base && HOUSES.has(base) ? NAMES.get(base)! : trimmed;
 }
 
 export const isOpenLocation = (location: string | undefined) => (location ?? "").toLowerCase().includes("open");
@@ -151,7 +168,7 @@ export function item(
 /** "Bedford · Owl's Perch · Cabinet 1", without repeating the house name. */
 export function placement(location: string | undefined, bin: string | undefined): string {
   const house = houseFor(location);
-  let place = location?.trim();
+  let place = placeName(location);
   if (house && place) {
     const lower = place.toLowerCase();
     const name = house.toLowerCase();

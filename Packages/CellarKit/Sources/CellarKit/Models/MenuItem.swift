@@ -73,26 +73,29 @@ public struct MenuItem: Sendable, Hashable, Identifiable {
     public var sealedCount: Int { bottleCount - openedCount }
     public var isLastBottle: Bool { bottleCount == 1 }
 
-    /// Where the bottles are: one entry per location and bin, with counts,
-    /// most bottles first.
+    /// Where the bottles are: one entry per place and bin, with how many
+    /// bottles (and how many of those are open), most bottles first.
+    /// Open-bottle locations fold into their place ("Estancia Open" shows
+    /// as "Estancia"); see `HouseMapping.placeName`.
     public func placements(mapping: HouseMapping) -> [ItemPlacement] {
-        var counts: [ItemPlacement.Key: Int] = [:]
+        var counts: [ItemPlacement.Key: (all: Int, open: Int, house: House?)] = [:]
         var order: [ItemPlacement.Key] = []
         for bottle in bottles {
-            let key = ItemPlacement.Key(location: bottle.location, bin: bottle.bin)
+            let key = ItemPlacement.Key(location: mapping.placeName(for: bottle.location), bin: bottle.bin)
             if counts[key] == nil { order.append(key) }
-            counts[key, default: 0] += bottle.quantity
+            var entry = counts[key] ?? (0, 0, mapping.house(forLocation: bottle.location))
+            entry.all += bottle.quantity
+            if RuleEnricher.isOpened(bottle) { entry.open += bottle.quantity }
+            counts[key] = entry
         }
-        return order
-            .map { key in
-                ItemPlacement(
-                    house: mapping.house(forLocation: key.location),
-                    location: key.location,
-                    bin: key.bin,
-                    count: counts[key] ?? 0
-                )
+        // Most bottles first; ties keep the order the bottles came in.
+        return order.enumerated()
+            .map { index, key in
+                let entry = counts[key] ?? (0, 0, nil)
+                return (index, ItemPlacement(house: entry.house, location: key.location, bin: key.bin, count: entry.all, openCount: entry.open))
             }
-            .sorted { $0.count > $1.count }
+            .sorted { ($0.1.count, -$0.0) > ($1.1.count, -$1.0) }
+            .map(\.1)
     }
 
     /// Distinct sizes, e.g. ["700ml", "50ml"].
@@ -136,12 +139,23 @@ public struct ItemPlacement: Sendable, Hashable {
     /// CellarTracker Bin, e.g. "Cabinet 1-Bottom".
     public var bin: String?
     public var count: Int
+    /// How many of `count` are open.
+    public var openCount: Int
 
-    public init(house: House?, location: String?, bin: String?, count: Int) {
+    public init(house: House?, location: String?, bin: String?, count: Int, openCount: Int = 0) {
         self.house = house
         self.location = location
         self.bin = bin
         self.count = count
+        self.openCount = openCount
+    }
+
+    /// "2 bottles · 1 open", "1 bottle", "Open".
+    public var countDescription: String {
+        let bottles = count == 1 ? "1 bottle" : "\(count) bottles"
+        if openCount == 0 { return bottles }
+        if openCount == count { return count == 1 ? "Open" : "\(count) open" }
+        return "\(bottles) · \(openCount) open"
     }
 
     struct Key: Hashable {

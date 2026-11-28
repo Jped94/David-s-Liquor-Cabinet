@@ -69,9 +69,9 @@ import Testing
 
     @Test func listsAHousesLocationsByBottleCount() {
         let mapping = HouseMapping.default
-        #expect(mapping.locations(for: .bedford, in: bottles) ==
-            ["Owl's Perch", "Cellar", "Open in Owl's perch", "194 Opened", "Basement"])
-        #expect(mapping.locations(for: .estancia, in: bottles) == ["Estancia", "Estancia Open"])
+        // Open-bottle locations are part of their place.
+        #expect(mapping.locations(for: .bedford, in: bottles) == ["Owl's Perch", "Cellar", "194 Opened", "Basement"])
+        #expect(mapping.locations(for: .estancia, in: bottles) == ["Estancia"])
     }
 
     @Test func hidesChosenLocations() {
@@ -83,6 +83,25 @@ import Testing
         #expect(noCellar.allSatisfy { item in
             item.bottles.allSatisfy { $0.location != "Cellar" && $0.location != "Basement" }
         })
+    }
+
+    @Test func openLocationsFoldIntoTheirPlace() {
+        let mapping = HouseMapping.default
+        #expect(mapping.placeName(for: "Estancia Open") == "Estancia")
+        #expect(mapping.placeName(for: "Open in Owl's perch") == "Owl's Perch")
+        #expect(mapping.placeName(for: "194 Opened") == "194 Opened")
+        #expect(mapping.placeName(for: "Cellar") == "Cellar")
+
+        let bottles = [
+            BottleRecord(inventoryID: "1", wineID: "1", name: "A", location: "Estancia"),
+            BottleRecord(inventoryID: "2", wineID: "1", name: "A", location: "Estancia Open"),
+            BottleRecord(inventoryID: "3", wineID: "2", name: "B", location: "Open in Owl's perch"),
+            BottleRecord(inventoryID: "4", wineID: "2", name: "B", location: "Owl's Perch"),
+            BottleRecord(inventoryID: "5", wineID: "2", name: "B", location: "194 Opened"),
+        ]
+        #expect(mapping.locations(for: .estancia, in: bottles) == ["Estancia"])
+        #expect(mapping.locations(for: .bedford, in: bottles) == ["Owl's Perch", "194 Opened"])
+        #expect(mapping.locations(showingAs: "Owl's Perch", in: bottles) == ["Owl's Perch", "Open in Owl's perch"])
     }
 
     @Test func linksToCellarTracker() {
@@ -98,11 +117,12 @@ import Testing
         let b = BottleRecord(inventoryID: "2", wineID: "9", name: "X", location: "Owl's Perch", bin: "Cabinet 1")
         let c = BottleRecord(inventoryID: "3", wineID: "9", name: "X", location: "Estancia")
         let d = BottleRecord(inventoryID: "4", wineID: "9", name: "X", location: "Estancia Open")
-        let item = MenuItem(id: "9", bottles: [c, a, b, d], rules: RuleEnricher.enrich(a))
+        let item = MenuItem(id: "9", bottles: [a, c, b, d], rules: RuleEnricher.enrich(a))
         let placements = item.placements(mapping: .default)
-        // The house name isn't repeated in the location.
-        #expect(placements.map(\.description) == ["Bedford · Owl's Perch · Cabinet 1", "Estancia", "Estancia · Open"])
-        #expect(placements.map(\.count) == [2, 1, 1])
+        // "Estancia Open" is Estancia, with the bottle counted as open.
+        #expect(placements.map(\.description) == ["Bedford · Owl's Perch · Cabinet 1", "Estancia"])
+        #expect(placements.map(\.count) == [2, 2])
+        #expect(placements.map(\.countDescription) == ["2 bottles", "2 bottles · 1 open"])
         #expect(item.openedCount == 1)
         #expect(item.sealedCount == 3)
     }

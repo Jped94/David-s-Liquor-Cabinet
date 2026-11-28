@@ -155,7 +155,7 @@ struct TastingCardView: View {
                             .font(Theme.body(18, .medium))
                             .foregroundStyle(Theme.ink)
                         DottedLeader()
-                        Text(placement.count == 1 ? "1 bottle" : "\(placement.count) bottles")
+                        Text(placement.countDescription)
                             .font(Theme.body(17))
                             .foregroundStyle(Theme.muted)
                             .lineLimit(1)
@@ -209,7 +209,7 @@ struct TastingCardView: View {
     private func place(_ bottle: BottleRecord) -> String {
         let placement = ItemPlacement(
             house: model.mapping.house(forLocation: bottle.location),
-            location: bottle.location,
+            location: model.mapping.placeName(for: bottle.location),
             bin: bottle.bin,
             count: bottle.quantity
         )
