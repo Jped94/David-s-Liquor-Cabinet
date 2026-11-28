@@ -104,6 +104,17 @@ public struct ServerClient: Sendable {
         }
     }
 
+    /// Marks a bottle open or sealed; `nil` goes back to its location's name.
+    public func setBottleOpened(token: String, inventoryID: String, opened: Bool?) async throws {
+        struct Body: Encodable { var opened: Bool }
+        let path = "/api/bottles/\(inventoryID)/opened"
+        if let opened {
+            _ = try await send("PUT", path, token: token, body: Body(opened: opened))
+        } else {
+            _ = try await send("DELETE", path, token: token)
+        }
+    }
+
     // MARK: Plumbing
 
     private struct Empty: Encodable {}

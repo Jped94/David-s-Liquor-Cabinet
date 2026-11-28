@@ -17,13 +17,22 @@ export function bumpVersion(env: Env): D1PreparedStatement {
 }
 
 /**
- * `{"version":…,"syncedAt":…,"products":[…],"bottles":[…],"overrides":{…}}`.
+ * `{"version":…,"syncedAt":…,"products":[…],"bottles":[…],"overrides":{…},"opened":{…}}`.
+ * `opened` maps a bottle's iInventory to whether the owner marked it open.
  * Before the first sync, products and bottles are empty.
  */
 export async function menuJSON(env: Env, version: string): Promise<string> {
-  const [parts, overrides] = await env.DB.batch<{ key?: string; value?: string; wine_id?: string; data?: string }>([
+  const [parts, overrides, statuses] = await env.DB.batch<{
+    key?: string;
+    value?: string;
+    wine_id?: string;
+    data?: string;
+    inventory_id?: string;
+    opened?: number;
+  }>([
     env.DB.prepare("SELECT key, value FROM menu_parts ORDER BY key"),
     env.DB.prepare("SELECT wine_id, data FROM overrides ORDER BY wine_id"),
+    env.DB.prepare("SELECT inventory_id, opened FROM bottle_status ORDER BY inventory_id"),
   ]);
   const joined = new Map<string, string>();
   for (const row of parts.results) {
@@ -37,6 +46,7 @@ export async function menuJSON(env: Env, version: string): Promise<string> {
     `,"syncedAt":${syncedAt ? JSON.stringify(syncedAt) : "null"}` +
     `,"products":${joined.get("products") ?? "[]"}` +
     `,"bottles":${joined.get("bottles") ?? "[]"}` +
-    `,"overrides":{${overrideEntries}}}`
+    `,"overrides":{${overrideEntries}}` +
+    `,"opened":{${statuses.results.map((r) => `${JSON.stringify(r.inventory_id)}:${r.opened ? "true" : "false"}`).join(",")}}}`
   );
 }

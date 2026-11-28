@@ -61,6 +61,13 @@ export async function saveOverride(id: string, override: Override | null): Promi
   else await request(path, { method: "DELETE" });
 }
 
+/** Marks a bottle open or sealed; `null` goes back to its location's name. */
+export async function setOpened(inventoryID: string, opened: boolean | null): Promise<void> {
+  const path = `/api/bottles/${encodeURIComponent(inventoryID)}/opened`;
+  if (opened === null) await request(path, { method: "DELETE" });
+  else await request(path, { method: "PUT", body: JSON.stringify({ opened }) });
+}
+
 export interface SyncHistoryEntry {
   syncedAt: string;
   productCount: number;

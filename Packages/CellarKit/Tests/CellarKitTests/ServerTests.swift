@@ -74,6 +74,26 @@ func json(_ status: Int, _ body: String, headers: [String: String] = [:]) -> HTT
         #expect(fromServer.map(\.bottleCount) == direct.map(\.bottleCount))
     }
 
+    @Test func ownersOpenMarksWinOverLocationNames() throws {
+        let product = ServerProduct(BottleRecord(inventoryID: "1", wineID: "9", name: "Ardbeg 10"))
+        let bottles = [
+            ServerBottle(inventoryID: "1", wineID: "9", location: "Owl's Perch", quantity: 1),
+            ServerBottle(inventoryID: "2", wineID: "9", location: "Open in Owl's perch", quantity: 1),
+            ServerBottle(inventoryID: "3", wineID: "9", location: "Open in Owl's perch", quantity: 1),
+        ]
+        // Bottle 1 is open in a normal location; bottle 2 was marked sealed;
+        // bottle 3 has no mark, so its location's name still counts.
+        let menu = ServerMenu(version: "v", syncedAt: nil, products: [product], bottles: bottles, overrides: [:], opened: ["1": true, "2": false])
+        let decoded = try JSONDecoder().decode(ServerMenu.self, from: JSONEncoder().encode(menu))
+        let item = try #require(MenuBuilder.items(from: decoded.bottleRecords()).first)
+        #expect(item.openedCount == 2)
+        #expect(item.sealedCount == 1)
+
+        // Older menus without "opened" still decode.
+        let old = #"{"version":"v","syncedAt":null,"products":[],"bottles":[],"overrides":{}}"#
+        #expect(try JSONDecoder().decode(ServerMenu.self, from: Data(old.utf8)).opened == nil)
+    }
+
     @Test func sessionAndMenuRequests() async throws {
         let sender = FakeSender([
             json(200, #"{"token":"tok","role":"guest"}"#),

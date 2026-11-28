@@ -55,16 +55,19 @@ public struct ServerMenu: Codable, Sendable, Equatable {
     public var products: [ServerProduct]
     public var bottles: [ServerBottle]
     public var overrides: [String: ItemOverride]
+    /// Bottles the owner marked open (`true`) or sealed (`false`), by iInventory.
+    public var opened: [String: Bool]?
 
     public init(
         version: String, syncedAt: String?, products: [ServerProduct], bottles: [ServerBottle],
-        overrides: [String: ItemOverride]
+        overrides: [String: ItemOverride], opened: [String: Bool]? = nil
     ) {
         self.version = version
         self.syncedAt = syncedAt
         self.products = products
         self.bottles = bottles
         self.overrides = overrides
+        self.opened = opened
     }
 
     public var syncedDate: Date? {
@@ -99,6 +102,7 @@ public struct ServerMenu: Codable, Sendable, Equatable {
                 location: bottle.location,
                 bin: bottle.bin,
                 note: bottle.note,
+                isOpen: opened?[bottle.inventoryID],
                 quantity: bottle.quantity,
                 communityScore: bottle.communityScore
             )

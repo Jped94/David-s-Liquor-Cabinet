@@ -56,6 +56,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     return handleCommit(request, env);
   }
 
+  const bottle = path.match(/^\/api\/bottles\/([0-9A-Za-z_-]{1,64})\/opened$/);
+  if (bottle && (method === "PUT" || method === "DELETE")) return putOpened(request, env, bottle[1], method);
+
   const item = path.match(/^\/api\/items\/([0-9A-Za-z_-]{1,40})\/override$/);
   if (item && (method === "PUT" || method === "DELETE")) return putOverride(request, env, item[1], method);
 
@@ -100,6 +103,24 @@ async function putOverride(request: Request, env: Env, wineID: string, method: s
         ).bind(wineID, JSON.stringify(override), new Date().toISOString());
   await env.DB.batch([write, bumpVersion(env)]);
   return json({ ok: true, override: override && !isEmptyOverride(override) ? override : null });
+}
+
+/** Marks a bottle open or sealed; DELETE goes back to its location's name. */
+async function putOpened(request: Request, env: Env, inventoryID: string, method: string): Promise<Response> {
+  await requireRole(request, env, "admin");
+  let write: D1PreparedStatement;
+  if (method === "DELETE") {
+    write = env.DB.prepare("DELETE FROM bottle_status WHERE inventory_id = ?").bind(inventoryID);
+  } else {
+    const body = await readJSON(request, 1024);
+    if (!isRecord(body) || typeof body.opened !== "boolean") throw new HttpError(400, `Send {"opened": true or false}.`);
+    write = env.DB.prepare(
+      `INSERT INTO bottle_status (inventory_id, opened, updated_at) VALUES (?1, ?2, ?3)
+       ON CONFLICT(inventory_id) DO UPDATE SET opened = ?2, updated_at = ?3`,
+    ).bind(inventoryID, body.opened ? 1 : 0, new Date().toISOString());
+  }
+  await env.DB.batch([write, bumpVersion(env)]);
+  return json({ ok: true });
 }
 
 async function getSyncs(request: Request, env: Env): Promise<Response> {

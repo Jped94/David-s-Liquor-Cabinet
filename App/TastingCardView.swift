@@ -9,6 +9,8 @@ struct TastingCardView: View {
     @Environment(CollectionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
+    @State private var bottleError: String?
+    @State private var updatingBottle: String?
 
     private var current: MenuItem { model.item(id: item.id) ?? item }
 
@@ -61,7 +63,11 @@ struct TastingCardView: View {
                     }
                 }
 
-                whereSection(item)
+                if model.isAdmin {
+                    bottlesSection(item)
+                } else {
+                    whereSection(item)
+                }
 
                 if !item.notes.isEmpty {
                     VStack(spacing: 6) {
@@ -159,6 +165,67 @@ struct TastingCardView: View {
                 }
             }
             .padding(.top, 4)
+        }
+    }
+
+    /// Admin: each bottle with its place and an Open switch.
+    private func bottlesSection(_ item: MenuItem) -> some View {
+        VStack(spacing: 10) {
+            CapsLabel("Bottles", color: Theme.muted, size: 12)
+            ForEach(item.bottles) { bottle in
+                let isOpen = RuleEnricher.isOpened(bottle)
+                Toggle(isOn: Binding(
+                    get: { isOpen },
+                    set: { newValue in setOpened(newValue, bottle: bottle) }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(place(bottle))
+                            .font(Theme.body(18, .medium))
+                            .foregroundStyle(Theme.ink)
+                        let details = [bottle.size, bottle.note].compactMap { $0 }.joined(separator: " · ")
+                        if !details.isEmpty {
+                            Text(details)
+                                .font(Theme.italic(15))
+                                .foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+                .tint(Theme.accent)
+                .disabled(updatingBottle == bottle.inventoryID)
+                .accessibilityLabel("Open: \(place(bottle))")
+            }
+            if let bottleError {
+                Text(bottleError)
+                    .font(Theme.italic(16))
+                    .foregroundStyle(Theme.accent)
+            }
+            Text("Switch on for open bottles. Shared with every iPad.")
+                .font(Theme.italic(15))
+                .foregroundStyle(Theme.muted)
+        }
+        .padding(.top, 4)
+    }
+
+    private func place(_ bottle: BottleRecord) -> String {
+        let placement = ItemPlacement(
+            house: model.mapping.house(forLocation: bottle.location),
+            location: bottle.location,
+            bin: bottle.bin,
+            count: bottle.quantity
+        )
+        return placement.description.isEmpty ? "No location set" : placement.description
+    }
+
+    private func setOpened(_ opened: Bool, bottle: BottleRecord) {
+        updatingBottle = bottle.inventoryID
+        bottleError = nil
+        Task {
+            do {
+                try await model.setOpened(opened, inventoryID: bottle.inventoryID)
+            } catch {
+                bottleError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+            updatingBottle = nil
         }
     }
 

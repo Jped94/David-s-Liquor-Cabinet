@@ -8,6 +8,7 @@ import {
   CATEGORY_NAMES,
   formatNumber,
   houseFor,
+  isBottleOpen,
   item as makeItem,
   matches,
   menuCategory,
@@ -116,9 +117,9 @@ function Admin({ onSignedOut }: { onSignedOut: () => void }) {
     return items.flatMap((i) => {
       const here = i.bottles.filter((b) => (houseFor(b.location) ?? "Unassigned") === house);
       if (here.length === 0) return [];
-      return [here.length === i.bottles.length ? i : makeItem(i.product, here, i.override)];
+      return [here.length === i.bottles.length ? i : makeItem(i.product, here, i.override, menu?.opened)];
     });
-  }, [items, house]);
+  }, [items, house, menu]);
   const categories = useMemo(() => {
     const counts = new Map<SpiritCategory, number>();
     for (const i of inHouse) counts.set(menuCategory(i.category), (counts.get(menuCategory(i.category)) ?? 0) + 1);
@@ -223,6 +224,8 @@ function Admin({ onSignedOut }: { onSignedOut: () => void }) {
       {editing && (
         <Editor
           item={editing}
+          opened={menu?.opened ?? {}}
+          onOpenedChanged={reload}
           onClose={() => setEditingID(undefined)}
           onSaved={async () => {
             await reload();
@@ -274,7 +277,19 @@ function Entry({ item, onSelect }: { item: Item; onSelect: () => void }) {
 
 // MARK: Editing
 
-function Editor({ item, onClose, onSaved }: { item: Item; onClose: () => void; onSaved: () => Promise<void> }) {
+function Editor({
+  item,
+  opened,
+  onOpenedChanged,
+  onClose,
+  onSaved,
+}: {
+  item: Item;
+  opened: Record<string, boolean>;
+  onOpenedChanged: () => Promise<void>;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
   // The item as CellarTracker and the rules alone would show it.
   const base = useMemo(() => makeItem(item.product, item.bottles, undefined), [item]);
   const [title, setTitle] = useState(item.title);
@@ -343,7 +358,19 @@ function Editor({ item, onClose, onSaved }: { item: Item; onClose: () => void; o
     void save(override);
   }
 
-  const placements = groupPlacements(item);
+  const [togglingBottle, setTogglingBottle] = useState<string>();
+  async function toggleOpen(inventoryID: string, open: boolean) {
+    setTogglingBottle(inventoryID);
+    setError(undefined);
+    try {
+      await api.setOpened(inventoryID, open);
+      await onOpenedChanged();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setTogglingBottle(undefined);
+    }
+  }
 
   return (
     <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -448,14 +475,30 @@ function Editor({ item, onClose, onSaved }: { item: Item; onClose: () => void; o
         </label>
 
         <section class="where">
-          <p class="caps muted">Where</p>
-          {placements.map(([place, count]) => (
-            <p class="line">
-              <span>{place}</span>
-              <span class="leader" />
-              <span class="muted">{count === 1 ? "1 bottle" : `${count} bottles`}</span>
-            </p>
-          ))}
+          <p class="caps muted">Bottles</p>
+          {item.bottles.map((b) => {
+            const open = isBottleOpen(b, opened);
+            return (
+              <label class="bottle">
+                <span class="bottle-text">
+                  <span>{placement(b.location, b.bin)}</span>
+                  <span class="muted italic">
+                    {[b.size, b.note, b.quantity > 1 ? `${b.quantity} bottles` : undefined].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <span class={open ? "accent" : "muted"}>{open ? "Open" : "Sealed"}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={open}
+                  disabled={togglingBottle === b.inventoryID}
+                  onChange={(e) => void toggleOpen(b.inventoryID, e.currentTarget.checked)}
+                  aria-label={`Open: ${placement(b.location, b.bin)}`}
+                />
+              </label>
+            );
+          })}
+          <p class="hint">Open/sealed saves straight away and is shared with every iPad.</p>
           {/^\d+$/.test(item.product.id) && (
             <a href={`https://www.cellartracker.com/wine.asp?iWine=${item.product.id}`} target="_blank" rel="noopener noreferrer">
               View on CellarTracker ↗
@@ -486,15 +529,6 @@ function Editor({ item, onClose, onSaved }: { item: Item; onClose: () => void; o
       </form>
     </div>
   );
-}
-
-function groupPlacements(item: Item): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const b of item.bottles) {
-    const key = placement(b.location, b.bin);
-    counts.set(key, (counts.get(key) ?? 0) + b.quantity);
-  }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
 
 function parseNumber(text: string): number | undefined | "invalid" {

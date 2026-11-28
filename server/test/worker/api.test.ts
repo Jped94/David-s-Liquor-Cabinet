@@ -65,7 +65,7 @@ describe("menu", () => {
     const response = await call("/api/menu", { headers: { Authorization: `Bearer ${token}` } });
     expect(response.status).toBe(200);
     const menu = (await response.json()) as Record<string, unknown>;
-    expect(menu).toMatchObject({ products: [], bottles: [], overrides: {}, syncedAt: null });
+    expect(menu).toMatchObject({ products: [], bottles: [], overrides: {}, opened: {}, syncedAt: null });
 
     const etag = response.headers.get("ETag")!;
     const again = await call("/api/menu", { headers: { Authorization: `Bearer ${token}`, "If-None-Match": etag } });

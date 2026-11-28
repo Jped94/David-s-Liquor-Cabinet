@@ -23,6 +23,8 @@ export interface Menu {
   products: MenuProduct[];
   bottles: MenuBottle[];
   overrides: Record<string, Override>;
+  /** Bottles the owner marked open (true) or sealed (false), by iInventory. */
+  opened?: Record<string, boolean>;
 }
 
 export const CATEGORY_NAMES: Record<SpiritCategory, string> = {
@@ -80,6 +82,11 @@ export function houseFor(location: string | undefined): string | undefined {
 
 export const isOpenLocation = (location: string | undefined) => (location ?? "").toLowerCase().includes("open");
 
+/** The owner's mark if there is one, otherwise the location's name. */
+export function isBottleOpen(bottle: MenuBottle, opened: Record<string, boolean> = {}): boolean {
+  return opened[bottle.inventoryID] ?? isOpenLocation(bottle.location);
+}
+
 /** One product with its bottles and edit applied. */
 export interface Item {
   product: MenuProduct;
@@ -108,11 +115,16 @@ export function buildItems(menu: Menu): Item[] {
     else byProduct.set(b.wineID, [b]);
   }
   return menu.products
-    .map((product) => item(product, byProduct.get(product.id) ?? [], menu.overrides[product.id]))
+    .map((product) => item(product, byProduct.get(product.id) ?? [], menu.overrides[product.id], menu.opened))
     .sort((a, b) => a.title.localeCompare(b.title, "en", { numeric: true, sensitivity: "base" }));
 }
 
-export function item(product: MenuProduct, bottles: MenuBottle[], override?: Override): Item {
+export function item(
+  product: MenuProduct,
+  bottles: MenuBottle[],
+  override?: Override,
+  opened: Record<string, boolean> = {},
+): Item {
   const o = override;
   const category = o?.category ?? product.category;
   const textOr = (edit: string | undefined, base: string | undefined) => (edit !== undefined ? edit || undefined : base);
@@ -131,7 +143,7 @@ export function item(product: MenuProduct, bottles: MenuBottle[], override?: Ove
     description: o?.description?.trim() || undefined,
     isHidden: o?.isHidden ?? false,
     bottleCount: bottles.reduce((n, b) => n + b.quantity, 0),
-    openCount: bottles.filter((b) => isOpenLocation(b.location)).reduce((n, b) => n + b.quantity, 0),
+    openCount: bottles.filter((b) => isBottleOpen(b, opened)).reduce((n, b) => n + b.quantity, 0),
     houses: [...new Set(bottles.map((b) => houseFor(b.location) ?? "Unassigned"))].sort(),
   };
 }

@@ -220,9 +220,9 @@ public enum RuleEnricher {
 
     // MARK: - Location
 
-    /// True when the bottle's location marks it as opened
-    /// (e.g. "Open in Owl's perch", "194 Opened", "Estancia Open").
+    /// Whether the bottle is open: the owner's mark if there is one,
+    /// otherwise its location's name ("Open in Owl's perch", "194 Opened").
     public static func isOpened(_ bottle: BottleRecord) -> Bool {
-        bottle.location?.lowercased().contains("open") ?? false
+        bottle.isOpen ?? (bottle.location?.lowercased().contains("open") ?? false)
     }
 }

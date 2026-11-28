@@ -260,6 +260,17 @@ final class CollectionModel {
         await refresh()
     }
 
+    /// Marks one bottle open or sealed, for every iPad.
+    func setOpened(_ opened: Bool, inventoryID: String) async throws {
+        guard let client, let adminToken else { throw ServerError.forbidden("Unlock admin mode to change this.") }
+        try await client.setBottleOpened(token: adminToken, inventoryID: inventoryID, opened: opened)
+        if let index = bottles.firstIndex(where: { $0.inventoryID == inventoryID }) {
+            bottles[index].isOpen = opened
+            rebuild()
+        }
+        await refresh()
+    }
+
     /// Uploads edits saved on this iPad before the shared server, then
     /// removes the local copy. Returns how many were uploaded.
     func uploadLocalEdits() async throws -> Int {

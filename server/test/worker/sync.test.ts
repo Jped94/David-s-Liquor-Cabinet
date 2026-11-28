@@ -102,3 +102,33 @@ describe("sync commit", () => {
     expect(badCategory.status).toBe(400);
   });
 });
+
+describe("open and sealed", () => {
+  const report = { date: "2026-11-27T00:00:00Z", isInitial: true, productCount: 1, bottleCount: 2, added: [], increased: [], decreased: [], removed: [] };
+  const products = [{ id: "1", name: "A", title: "A", category: "scotch" }];
+
+  it("is set per bottle, shows in the menu, and is forgotten when a bottle leaves", async () => {
+    const auth = await adminAuth();
+    const commit = (bottles: object[]) =>
+      call("/api/sync/commit", { method: "POST", headers: auth, body: JSON.stringify({ products, bottles, report }) });
+    await commit([
+      { inventoryID: "11", wineID: "1", quantity: 1, location: "Owl's Perch" },
+      { inventoryID: "12", wineID: "1", quantity: 1, location: "Owl's Perch" },
+    ]);
+
+    expect((await call("/api/bottles/11/opened", { method: "PUT", body: JSON.stringify({ opened: true }) })).status).toBe(401);
+    expect((await call("/api/bottles/11/opened", { method: "PUT", headers: auth, body: JSON.stringify({ opened: true }) })).status).toBe(200);
+    expect((await call("/api/bottles/12/opened", { method: "PUT", headers: auth, body: JSON.stringify({ opened: false }) })).status).toBe(200);
+    expect((await call("/api/bottles/12/opened", { method: "PUT", headers: auth, body: JSON.stringify({ opened: "yes" }) })).status).toBe(400);
+
+    const menu = async () => ((await (await call("/api/menu", { headers: auth })).json()) as { opened: object }).opened;
+    expect(await menu()).toEqual({ "11": true, "12": false });
+
+    await call("/api/bottles/12/opened", { method: "DELETE", headers: auth });
+    expect(await menu()).toEqual({ "11": true });
+
+    // Bottle 11 was finished and removed from CellarTracker.
+    await commit([{ inventoryID: "13", wineID: "1", quantity: 1 }]);
+    expect(await menu()).toEqual({});
+  });
+});

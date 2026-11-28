@@ -28,7 +28,7 @@ struct LocationsSheet: View {
                         .tint(Theme.accent)
                     }
                 } footer: {
-                    Text("Open bottles usually have their own location (like “Open in Owl's perch”). Keep those on to see them under Tonight's Pours.")
+                    Text("Bottles are open when they're marked open in admin mode, or when their location's name says so (like “Open in Owl's perch”). Keep those locations on to see them under Tonight's Pours.")
                 }
 
                 Section {

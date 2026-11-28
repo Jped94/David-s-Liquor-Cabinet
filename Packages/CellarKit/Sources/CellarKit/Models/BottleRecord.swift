@@ -36,6 +36,9 @@ public struct BottleRecord: Sendable, Hashable, Identifiable, Codable {
     public var bin: String?
     /// Free-text bottle note, e.g. "bottle 124 of 280".
     public var note: String?
+    /// Whether the owner marked this bottle open (`true`) or sealed (`false`)
+    /// in the cabinet. `nil` falls back to the location's name.
+    public var isOpen: Bool?
     /// Logged as purchased but not yet marked delivered.
     public var isPending: Bool
     /// How many bottles this row stands for. CT's per-bottle export has one
@@ -74,6 +77,7 @@ public struct BottleRecord: Sendable, Hashable, Identifiable, Codable {
         location: String? = nil,
         bin: String? = nil,
         note: String? = nil,
+        isOpen: Bool? = nil,
         isPending: Bool = false,
         quantity: Int = 1,
         currency: String? = nil,
@@ -102,6 +106,7 @@ public struct BottleRecord: Sendable, Hashable, Identifiable, Codable {
         self.location = location
         self.bin = bin
         self.note = note
+        self.isOpen = isOpen
         self.isPending = isPending
         self.quantity = quantity
         self.currency = currency

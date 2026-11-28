@@ -137,6 +137,13 @@ public struct ItemPlacement: Sendable, Hashable {
     public var bin: String?
     public var count: Int
 
+    public init(house: House?, location: String?, bin: String?, count: Int) {
+        self.house = house
+        self.location = location
+        self.bin = bin
+        self.count = count
+    }
+
     struct Key: Hashable {
         var location: String?
         var bin: String?

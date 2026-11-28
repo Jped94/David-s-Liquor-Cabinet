@@ -57,6 +57,10 @@ export async function handleCommit(request: Request, env: Env): Promise<Response
       env.DB.prepare("INSERT INTO menu_parts (key, value) VALUES (?, ?)").bind(key, value),
     ),
     env.DB.prepare("INSERT INTO menu_parts (key, value) VALUES ('syncedAt#0000', ?)").bind(syncedAt),
+    // Forget open/sealed marks for bottles no longer in the collection.
+    env.DB.prepare("DELETE FROM bottle_status WHERE inventory_id NOT IN (SELECT value FROM json_each(?))").bind(
+      JSON.stringify(bottles.map((b) => b.inventoryID)),
+    ),
     env.DB.prepare(
       "INSERT INTO syncs (synced_at, product_count, bottle_count, report) VALUES (?, ?, ?, ?)",
     ).bind(syncedAt, products.length, bottleCount, JSON.stringify(report)),
