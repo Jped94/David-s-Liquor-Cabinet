@@ -54,7 +54,7 @@ struct SettingsView: View {
                 Task { await model.sync() }
             } label: {
                 HStack {
-                    Text("Sync now")
+                    Text(model.isAdmin ? "Sync from CellarTracker and server" : "Sync from server")
                     if model.isBusy {
                         Spacer()
                         ProgressView()
@@ -68,9 +68,9 @@ struct SettingsView: View {
         } header: {
             Text("Menu")
         } footer: {
-            Text(model.isAdmin && model.hasCredentials
+            Text(model.isAdmin
                 ? "Downloads the collection from CellarTracker and updates every iPad and the web page."
-                : "Every iPad shows the same collection and edits, and checks for changes whenever the app opens. In admin mode with a CellarTracker login, Sync also downloads from CellarTracker.")
+                : "Gets the latest collection and edits from the cabinet server. The app also checks whenever it opens.")
         }
     }
 

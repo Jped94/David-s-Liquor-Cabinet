@@ -294,11 +294,11 @@ final class CollectionModel {
 
     // MARK: Sync
 
-    /// The one Sync action: in admin mode with a CellarTracker login saved on
-    /// this iPad, a full sync from CellarTracker (which also brings this
-    /// iPad up to date); otherwise just the latest menu from the server.
+    /// The one Sync action: in admin mode, a full sync from CellarTracker
+    /// (which also brings this iPad up to date; it asks for the login if none
+    /// is saved); otherwise just the latest menu from the server.
     func sync() async {
-        if isAdmin && hasCredentials {
+        if isAdmin {
             await syncNow()
         } else {
             await refresh()
@@ -310,7 +310,7 @@ final class CollectionModel {
     /// Syncs with the saved CellarTracker login.
     func syncNow() async {
         guard let credentials = CredentialStore.load() else {
-            syncError = "Add the CellarTracker login first."
+            syncError = "Add the CellarTracker login below to sync from CellarTracker."
             return
         }
         _ = await sync(credentials)
