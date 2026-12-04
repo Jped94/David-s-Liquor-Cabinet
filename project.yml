@@ -33,6 +33,8 @@ targets:
       properties:
         CabinetServerHost: $(CABINET_SERVER_HOST)
         CabinetAppKey: $(CABINET_APP_KEY)
+        # Only standard HTTPS, so no export-compliance questions on upload.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         # Change this to an identifier under your Apple Developer account.
@@ -41,6 +43,7 @@ targets:
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "0.1.0"
+        # Must go up by one for every build uploaded to TestFlight.
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "2" # iPad only
