@@ -18,6 +18,7 @@ struct CategoryPageView: View {
     let sections: @MainActor (CollectionModel, MenuOrdering, ScotchStyle?) -> [MenuSection]
 
     @Environment(CollectionModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var width: CGFloat = Layout.twoColumnMinWidth
     private var isWide: Bool { width >= Layout.twoColumnMinWidth }
     @State private var openOnly = false
@@ -143,7 +144,11 @@ struct CategoryPageView: View {
                 .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
             }
-            HStack {
+            // Side by side on an iPad; stacked on a phone.
+            let layout = sizeClass == .compact
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                : AnyLayout(HStackLayout())
+            layout {
                 if let groupedLabel {
                     Picker("Order", selection: $ordering) {
                         Text(groupedLabel).tag(MenuOrdering.grouped)
@@ -165,7 +170,7 @@ struct CategoryPageView: View {
                     .fixedSize()
                     .onChange(of: style) { activeSection = nil }
                 }
-                Spacer()
+                if sizeClass != .compact { Spacer() }
                 if showsOpenToggle {
                     Toggle(isOn: $openOnly) {
                         CapsLabel("Open bottles only", color: Theme.muted, size: 13)

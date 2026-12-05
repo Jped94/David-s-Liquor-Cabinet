@@ -8,6 +8,8 @@ struct TastingCardView: View {
     let item: MenuItem
     @Environment(CollectionModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isCompact: Bool { sizeClass == .compact }
     @State private var editing = false
     @State private var bottleError: String?
     @State private var updatingBottle: String?
@@ -21,7 +23,7 @@ struct TastingCardView: View {
                 VStack(spacing: 10) {
                     CapsLabel(kicker(item), size: 13)
                     Text(item.menuTitle)
-                        .font(Theme.display(42))
+                        .font(Theme.display(isCompact ? 32 : 42))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
                     if let subtitle = item.menuSubtitle {
@@ -106,8 +108,8 @@ struct TastingCardView: View {
                     .padding(.top, 6)
                 }
             }
-            .padding(.horizontal, 48)
-            .padding(.top, 52)
+            .padding(.horizontal, isCompact ? 22 : 48)
+            .padding(.top, isCompact ? 44 : 52)
             .padding(.bottom, 44)
         }
         .background(Theme.card.ignoresSafeArea())
@@ -241,9 +243,9 @@ struct TastingCardView: View {
         return HStack(spacing: 0) {
             ForEach(Array(cells.enumerated()), id: \.offset) { index, cell in
                 VStack(spacing: 4) {
-                    CapsLabel(cell.0, color: Theme.muted, size: 12)
+                    CapsLabel(cell.0, color: Theme.muted, size: isCompact ? 10 : 12)
                     Text(cell.1)
-                        .font(Theme.display(24, bold: false))
+                        .font(Theme.display(isCompact ? 20 : 24, bold: false))
                         .foregroundStyle(cell.0 == "Open" && item.isOpened ? Theme.accent : Theme.ink)
                 }
                 .frame(maxWidth: .infinity)

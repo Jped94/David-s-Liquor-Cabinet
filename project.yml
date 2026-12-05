@@ -44,9 +44,10 @@ targets:
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "0.1.0"
         # Must go up by one for every build uploaded to TestFlight.
-        CURRENT_PROJECT_VERSION: "2"
+        CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "6.0"
-        TARGETED_DEVICE_FAMILY: "2" # iPad only
+        TARGETED_DEVICE_FAMILY: "1,2" # iPhone and iPad
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Liquor Cabinet
         # The icon in App/Assets.xcassets (drawn by scripts/make_app_icon.py).

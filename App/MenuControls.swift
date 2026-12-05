@@ -12,6 +12,7 @@ import UIKit
 /// draws a glass pill around its label that resizes after the house changes.
 struct HouseMenu: View {
     @Environment(CollectionModel.self) private var model
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showingChoices = false
     @State private var choosingLocationsFor: House?
 
@@ -39,7 +40,7 @@ struct HouseMenu: View {
             Image(systemName: "chevron.down")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.accent)
-            if let locationSummary {
+            if let locationSummary, sizeClass != .compact {
                 Text(locationSummary)
                     .font(Theme.italic(16))
                     .foregroundStyle(Theme.muted)
@@ -130,6 +131,7 @@ struct MenuTopBar<Search: View>: View {
     var showsBack = false
     @ViewBuilder var search: () -> Search
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         HStack(spacing: 4) {
@@ -140,8 +142,10 @@ struct MenuTopBar<Search: View>: View {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 17, weight: .semibold))
-                        Text("Contents")
-                            .font(Theme.body(19))
+                        if sizeClass != .compact {
+                            Text("Contents")
+                                .font(Theme.body(19))
+                        }
                     }
                     .foregroundStyle(Theme.accent)
                     .frame(minHeight: 44)
@@ -149,7 +153,8 @@ struct MenuTopBar<Search: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back to contents")
-                Rectangle().fill(Theme.rule).frame(width: 1, height: 22).padding(.horizontal, 14)
+                Rectangle().fill(Theme.rule).frame(width: 1, height: 22)
+                    .padding(.horizontal, sizeClass == .compact ? 8 : 14)
             }
             HouseMenu()
             Spacer(minLength: 12)
